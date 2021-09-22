@@ -18,3 +18,35 @@ A small, dependency-free set of dotfiles for a Linux development machine: bash, 
 - **Helpers that validate** - `bin/git-branch-clean`, `bin/ports`, `bin/note` and `bin/backup-dir` all support `--help` and reject bad input with a documented exit code.
 - **Tested without shellcheck** - `tests/run_tests.sh` runs `bash -n` over every script and exercises the installer against a throwaway prefix in `mktemp -d`.
 
+## What's included
+
+```
+dotfiles/
+├── install.sh              # idempotent symlink installer (--dry-run, --uninstall)
+├── bootstrap.sh            # install.sh + "next steps" checklist
+├── Makefile                # install / dry-run / uninstall / lint / test
+├── bash/
+│   ├── bashrc              # history, PATH, prompt, pure-bash Ctrl-R search
+│   ├── bash_aliases        # git, listing, python, docker, system
+│   └── bash_functions.sh   # mkcd, gclean, serve, gsync, bak
+├── zsh/
+│   ├── zshrc               # prompt, completion, guarded plugin blocks
+│   └── zsh_plugins.txt     # informational plugin list
+├── git/
+│   ├── gitconfig           # aliases (st, co, br, lg, df, amend) and defaults
+│   └── gitignore_global    # editor, build, venv and secret noise
+├── vim/
+│   └── vimrc               # no plugin manager required
+├── tmux/
+│   └── tmux.conf           # prefix C-a, | and - splits, vi copy mode
+├── bin/
+│   ├── git-branch-clean    # delete merged local branches
+│   ├── ports               # listening TCP/UDP sockets
+│   ├── note                # timestamped notes in ~/notes.md
+│   └── backup-dir          # dated tar.gz snapshots
+├── ssh/
+│   └── config.example      # reference only, never linked
+└── tests/
+    └── run_tests.sh        # self-test suite
+```
+
