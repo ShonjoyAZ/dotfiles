@@ -111,3 +111,28 @@ make lint       # bash -n on every shell script
 make test       # run tests/run_tests.sh
 ```
 
+## Uninstall
+
+```bash
+cd ~/.dotfiles
+./install.sh --uninstall
+```
+
+That removes every symlink that resolves into this repository and reports anything it refuses to touch:
+
+```
+$ ./install.sh --uninstall
+==> removing symlinks
+  removed  /home/shonjoy/.bashrc
+  removed  /home/shonjoy/.bash_aliases
+  ...
+==> summary
+  removed:    13
+  left alone: 0
+  absent:     0
+  your previous files, if any, live under /home/shonjoy/.dotfiles-backup/
+  restore one with: mv <backup>/<file> /home/shonjoy/<file>
+```
+
+Backups are never deleted for you. If `~/.bashrc` was replaced during install, the original is at `~/.dotfiles-backup/<timestamp>/.bashrc` and can be restored with a single `mv`.
+
