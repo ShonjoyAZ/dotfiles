@@ -50,3 +50,64 @@ dotfiles/
     └── run_tests.sh        # self-test suite
 ```
 
+## Install
+
+Clone the repository anywhere you like - the installer symlinks, it never copies:
+
+```bash
+git clone https://github.com/ShonjoyAZ/dotfiles.git ~/.dotfiles
+cd ~/.dotfiles
+./install.sh --dry-run   # look first
+./install.sh             # then apply
+```
+
+`install.sh` writes this summary when it finishes:
+
+```
+$ ./install.sh
+==> dotfiles installer
+  repository: /home/shonjoy/.dotfiles
+  prefix:     /home/shonjoy
+  distro:     fedora
+  mode:       apply
+
+==> linking files
+  backed up  /home/shonjoy/.bashrc -> /home/shonjoy/.dotfiles-backup/20261130-094512/.bashrc
+  linked  /home/shonjoy/.bashrc -> /home/shonjoy/.dotfiles/bash/bashrc
+  linked  /home/shonjoy/.bash_aliases -> /home/shonjoy/.dotfiles/bash/bash_aliases
+  ...
+  linked  /home/shonjoy/.local/bin/backup-dir -> /home/shonjoy/.dotfiles/bin/backup-dir
+
+==> summary
+  linked:     13
+  backed up:  1
+  backup dir: /home/shonjoy/.dotfiles-backup/20261130-094512
+  ssh/config.example is a reference file; it is never linked automatically.
+  open a new shell (or run 'exec bash -l') to pick up the new config
+```
+
+Then start a fresh shell:
+
+```bash
+exec "$SHELL" -l
+```
+
+`bootstrap.sh` does the same thing and prints the follow-up checklist (login shell, tmux reload, SSH config, git identity):
+
+```bash
+./bootstrap.sh              # links only, installs no packages
+./bootstrap.sh --packages   # also installs git, curl, tmux, vim, jq, ...
+```
+
+Only `--packages` touches the package manager, and it uses `sudo` solely for that step. Nothing is installed implicitly.
+
+### Other targets
+
+```bash
+make dry-run    # same as ./install.sh --dry-run
+make install    # same as ./install.sh
+make uninstall  # remove the symlinks
+make lint       # bash -n on every shell script
+make test       # run tests/run_tests.sh
+```
+
