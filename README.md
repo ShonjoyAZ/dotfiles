@@ -136,3 +136,50 @@ $ ./install.sh --uninstall
 
 Backups are never deleted for you. If `~/.bashrc` was replaced during install, the original is at `~/.dotfiles-backup/<timestamp>/.bashrc` and can be restored with a single `mv`.
 
+## Aliases and keybindings
+
+| Alias / binding | Runs | Notes |
+| --- | --- | --- |
+| `gs` | `git status --short --branch` | compact status |
+| `gaa` | `git add --all` | stage everything |
+| `gcm "msg"` | `git commit -m` | commit with a message |
+| `gl` | `git log --oneline --graph --decorate -20` | 20 most recent commits |
+| `gd` / `gds` | `git diff` / `git diff --staged` | unstaged / staged |
+| `gf` | `git fetch --all --prune --tags` | prune stale refs |
+| `gpl` | `git pull --ff-only` | never creates merge commits |
+| `gclean` | merged-branch cleanup | asks nothing, never touches `main` |
+| `ll` / `la` / `lt` | `ls -lh` / `ls -lAh` / `ls -lAht` | `--group-directories-first` |
+| `df` / `du` / `free` | human-readable disk and memory | |
+| `py` / `venv` / `activate` | `python3`, `python3 -m venv .venv`, activate | |
+| `tests` | `python3 -m unittest discover -s tests -t .` | |
+| `dps` / `dpsa` / `di` | `docker ps` variants | table output |
+| `dex` / `dlog` / `dprune` | `docker exec -it`, `logs -f`, `system prune` | |
+| `ports` | `ss -tulpn` | or `bin/ports -t -p` |
+| `top5`, `sysinfo`, `myip` | process, system and IP summaries | |
+| `reload` | `exec "$SHELL" -l` | pick up config changes |
+| `Ctrl-R` | pure-bash history search | `Enter` accepts, `Ctrl-R` cycles, `Esc` cancels |
+| `Ctrl-R` (zsh) | `history-incremental-search-backward` | native zsh widget |
+| `Up` / `Down` | history search by prefix | both shells |
+| `Esc` then `v` (tmux copy mode) | begin selection | `y` copies and exits |
+
+### Shell helpers
+
+| Function | Example | What it does |
+| --- | --- | --- |
+| `mkcd` | `mkcd src/api` | `mkdir -p` and `cd` in one step |
+| `gclean` | `gclean --force` | delete merged branches (or all with `--force`) |
+| `serve` | `serve 8000 public/` | `python3 -m http.server` with validation |
+| `gsync` | `gsync` | fetch + prune, then rebase on the upstream |
+| `bak` | `bak nginx.conf` | copy to `nginx.conf.bak-YYYYmmdd-HHMMSS` |
+
+### `bin/` scripts
+
+| Command | Example | What it does |
+| --- | --- | --- |
+| `git-branch-clean` | `git-branch-clean --dry-run` | delete branches merged into the base branch |
+| `ports` | `ports --tcp --process` | listening sockets, `ss` with a `netstat` fallback |
+| `note` | `note -t deploy "rolled back api to 1.4.2"` | append a timestamped bullet to `~/notes.md` |
+| `backup-dir` | `backup-dir -o /mnt/usb ~/projects` | dated `tar.gz` snapshot of a directory |
+
+All four support `--help` and use documented exit codes: `0` success, `1` runtime failure, `2` bad usage.
+
