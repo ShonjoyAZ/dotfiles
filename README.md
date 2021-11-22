@@ -183,3 +183,16 @@ Backups are never deleted for you. If `~/.bashrc` was replaced during install, t
 
 All four support `--help` and use documented exit codes: `0` success, `1` runtime failure, `2` bad usage.
 
+## Customising
+
+- Machine-specific shell tweaks go in `~/.bash_aliases.local` or straight into the repository copy of `bash/bash_aliases`, then `make install` again.
+- Machine-specific git settings (identity, credentials) go in `~/.gitconfig.local`, which `git/gitconfig` includes when present.
+- Credential helpers are deliberately commented out in `git/gitconfig`; enable exactly one on each machine.
+- `ssh/config.example` is never linked. Copy it manually and trim it:
+
+```bash
+mkdir -p ~/.ssh && chmod 700 ~/.ssh
+cp ssh/config.example ~/.ssh/config
+chmod 600 ~/.ssh/config
+```
+
