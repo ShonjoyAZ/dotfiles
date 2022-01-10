@@ -196,3 +196,9 @@ cp ssh/config.example ~/.ssh/config
 chmod 600 ~/.ssh/config
 ```
 
+## Requirements
+
+- `bash` 4.4 or newer (arrays, `mapfile`, `read -n1`).
+- `git`, `curl` and optionally `zsh`, `vim`, `tmux` - none of them are installed for you unless you pass `--packages`.
+- Linux with `/etc/os-release`. Nothing here uses a macOS-only feature.
+
