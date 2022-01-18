@@ -206,3 +206,6 @@ chmod 600 ~/.ssh/config
 
 A dotfile repository should be something you can run on a machine you have never seen, at three in the morning, without losing the config that was already there. So: every file is symlinked, never copied; every replacement is backed up under a timestamp; every action is reversible with one flag; every script validates its arguments and explains itself with `--help`. The configuration stays small enough to read in one sitting, has no plugin manager, and prefers a twenty-line pure-bash function over a dependency you have to install first.
 
+## License
+
+MIT - see [LICENSE](LICENSE). Copyright (c) 2026 Shonjoy.
