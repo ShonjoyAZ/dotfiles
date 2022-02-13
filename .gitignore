@@ -1,0 +1,20 @@
+# local install artefacts
+*.bak-*
+*.orig
+*.rej
+
+# editor and OS noise
+*~
+*.swp
+.DS_Store
+.idea/
+.vscode/
+
+# machine-local overrides that must never be committed
+*.local
+.env
+.env.*
+
+# test scratch space
+/tmp/
+tests/.sandbox/
