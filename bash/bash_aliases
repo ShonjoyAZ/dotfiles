@@ -1,0 +1,83 @@
+# shellcheck shell=bash
+#
+# ~/.bash_aliases - sourced from ~/.bashrc.
+# Grouped by tool; everything here is safe to run in any non-interactive
+# context (no side effects at load time).
+
+# ---------------------------------------------------------------------------
+# git
+# ---------------------------------------------------------------------------
+alias gs='git status --short --branch'
+alias ga='git add'
+alias gaa='git add --all'
+alias gc='git commit'
+alias gca='git commit --amend --no-edit'
+alias gcm='git commit -m'
+alias gco='git checkout'
+alias gsw='git switch'
+alias gb='git branch --verbose'
+alias gp='git push'
+alias gpl='git pull --ff-only'
+alias gf='git fetch --all --prune --tags'
+alias gd='git diff'
+alias gds='git diff --staged'
+alias gl='git log --oneline --graph --decorate -20'
+alias gundo='git reset --soft HEAD~1'
+alias gclean='git branch --merged | grep -v -E "^\*|main|master" | xargs -r git branch -d'
+
+# ---------------------------------------------------------------------------
+# listing
+# ---------------------------------------------------------------------------
+if ls --color=auto >/dev/null 2>&1; then
+  alias ls='ls --color=auto --group-directories-first'
+fi
+alias ll='ls -lh'
+alias la='ls -lAh'
+alias lt='ls -lAht'
+alias df='df -hT'
+alias du='du -sh'
+alias free='free -h'
+alias path='tr ":" "\n" <<< "$PATH"'
+alias now='date +"%Y-%m-%d %H:%M:%S %Z"'
+
+# ---------------------------------------------------------------------------
+# python
+# ---------------------------------------------------------------------------
+alias py='python3'
+alias pyv='python3 --version'
+alias ipy='python3 -i -c "import sys; print(sys.version)"'
+alias venv='python3 -m venv .venv'
+alias activate='. .venv/bin/activate'
+alias pyjson='python3 -m json.tool'
+alias pyhttp='python3 -m http.server'
+alias tests='python3 -m unittest discover -s tests -t .'
+
+# ---------------------------------------------------------------------------
+# docker
+# ---------------------------------------------------------------------------
+alias dps='docker ps --format "table {{.Names}}\t{{.Image}}\t{{.Status}}\t{{.Ports}}"'
+alias dpsa='docker ps -a --format "table {{.Names}}\t{{.Image}}\t{{.Status}}"'
+alias di='docker images --format "table {{.Repository}}\t{{.Tag}}\t{{.Size}}"'
+alias dex='docker exec -it'
+alias dlog='docker logs --tail 100 -f'
+alias dstopall='docker stop $(docker ps -q) 2>/dev/null'
+alias dprune='docker system prune -f'
+alias dcompose='docker compose'
+
+# ---------------------------------------------------------------------------
+# system
+# ---------------------------------------------------------------------------
+alias reload='exec "$SHELL" -l'
+alias h='history | tail -50'
+alias hs='history | grep'
+alias j='jobs -l'
+alias psg='ps aux | grep -v grep | grep -i'
+alias top5='ps -eo pid,ppid,pcpu,pmem,comm --sort=-pcpu | head -6'
+alias myip='curl -fsS https://ifconfig.me 2>/dev/null || ip -4 addr show scope global'
+alias llsp='lsblk -f'
+alias sysinfo='uname -srm; uptime; printf "memory: "; free -h | awk "/^Mem:/ {print \$3\" / \"\$2}"'
+alias please='sudo'
+alias ..='cd ..'
+alias ...='cd ../..'
+alias ....='cd ../../..'
+alias cls='clear'
