@@ -14,3 +14,66 @@ mkcd() {
 }
 
 # gclean [--force] : delete local branches already merged into the base branch.
+gclean() {
+  local force=0
+  case "${1:-}" in
+    --force|-f) force=1 ;;
+    --help|-h)
+      printf 'usage: gclean [--force]\n'
+      printf '  removes local branches merged into main/master (or the upstream HEAD).\n'
+      printf '  --force uses git branch -D, i.e. it also drops unmerged branches.\n'
+      return 0
+      ;;
+    '') ;;
+    *) printf 'gclean: unknown argument: %s\n' "$1" >&2; return 2 ;;
+  esac
+
+  command -v git >/dev/null 2>&1 || { printf 'gclean: git not found\n' >&2; return 1; }
+  git rev-parse --is-inside-work-tree >/dev/null 2>&1 || {
+    printf 'gclean: not inside a git work tree\n' >&2
+    return 1
+  }
+
+  local base current
+  base="$(git symbolic-ref --quiet --short refs/remotes/origin/HEAD 2>/dev/null)"
+  base="${base#origin/}"
+  if [[ -z "$base" ]]; then
+    for candidate in main master; do
+      if git show-ref --verify --quiet "refs/heads/$candidate"; then
+        base="$candidate"
+        break
+      fi
+    done
+  fi
+  [[ -n "$base" ]] || { printf 'gclean: cannot determine a base branch\n' >&2; return 1; }
+
+  current="$(git symbolic-ref --quiet --short HEAD 2>/dev/null || true)"
+  if [[ "$current" == "$base" ]]; then
+    printf 'gclean: you are on %s, switch to the branch you want to keep first\n' "$base" >&2
+    return 1
+  fi
+
+  local -a victims=()
+  while IFS= read -r branch; do
+    [[ -n "$branch" ]] || continue
+    [[ "$branch" == "$base" || "$branch" == "$current" ]] && continue
+    victims+=("$branch")
+  done < <(git branch --merged "$base" --format='%(refname:short)')
+
+  if (( ${#victims[@]} == 0 )); then
+    printf 'gclean: nothing to delete (base: %s)\n' "$base"
+    return 0
+  fi
+
+  local branch
+  for branch in "${victims[@]}"; do
+    if (( force )); then
+      git branch -D "$branch"
+    else
+      git branch -d "$branch"
+    fi
+  done
+  printf 'gclean: processed %d branch(es) against %s\n' "${#victims[@]}" "$base"
+}
+
+# serve [port] [dir] : throwaway HTTP server (defaults 8000 and $PWD).
