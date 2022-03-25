@@ -77,3 +77,24 @@ gclean() {
 }
 
 # serve [port] [dir] : throwaway HTTP server (defaults 8000 and $PWD).
+serve() {
+  local port="${1:-8000}" dir="${2:-$PWD}"
+
+  case "$port" in
+    --help|-h)
+      printf 'usage: serve [port] [directory]\n'
+      printf '  port defaults to 8000, directory to the current one.\n'
+      return 0
+      ;;
+  esac
+
+  [[ "$port" =~ ^[0-9]+$ ]] || { printf 'serve: port must be numeric (got %s)\n' "$port" >&2; return 2; }
+  (( port >= 1 && port <= 65535 )) || { printf 'serve: port out of range: %s\n' "$port" >&2; return 2; }
+  [[ -d "$dir" ]] || { printf 'serve: not a directory: %s\n' "$dir" >&2; return 2; }
+  command -v python3 >/dev/null 2>&1 || { printf 'serve: python3 not found\n' >&2; return 1; }
+
+  printf 'serving %s on http://localhost:%s (Ctrl-C to stop)\n' "$dir" "$port"
+  ( cd -- "$dir" && python3 -m http.server "$port" )
+}
+
+# gsync : fast-forward the current branch from its upstream, pruning stale refs.
