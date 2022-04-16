@@ -98,3 +98,35 @@ serve() {
 }
 
 # gsync : fast-forward the current branch from its upstream, pruning stale refs.
+gsync() {
+  case "${1:-}" in
+    --help|-h)
+      printf 'usage: gsync\n  fetch --prune, then rebase the current branch on its upstream.\n'
+      return 0
+      ;;
+    '') ;;
+    *) printf 'gsync: unexpected argument: %s\n' "$1" >&2; return 2 ;;
+  esac
+
+  command -v git >/dev/null 2>&1 || { printf 'gsync: git not found\n' >&2; return 1; }
+  git rev-parse --is-inside-work-tree >/dev/null 2>&1 || {
+    printf 'gsync: not inside a git work tree\n' >&2
+    return 1
+  }
+  if [[ -n "$(git status --porcelain)" ]]; then
+    printf 'gsync: working tree is dirty, commit or stash first\n' >&2
+    return 1
+  fi
+
+  local upstream
+  upstream="$(git rev-parse --abbrev-ref --symbolic-full-name '@{upstream}' 2>/dev/null || true)"
+  if [[ -z "$upstream" ]]; then
+    printf 'gsync: no upstream set for the current branch\n' >&2
+    return 1
+  fi
+
+  git fetch --all --prune --tags --quiet
+  git rebase --autostash "$upstream"
+}
+
+# bak <file> : copy a file next to itself with a timestamp suffix.
