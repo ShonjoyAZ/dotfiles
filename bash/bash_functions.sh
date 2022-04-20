@@ -130,3 +130,21 @@ gsync() {
 }
 
 # bak <file> : copy a file next to itself with a timestamp suffix.
+bak() {
+  case "${1:-}" in
+    --help|-h)
+      printf 'usage: bak <file>\n  creates <file>.bak-YYYYmmdd-HHMMSS\n'
+      return 0
+      ;;
+  esac
+  if (( $# != 1 )) || [[ -z "$1" ]]; then
+    printf 'usage: bak <file>\n' >&2
+    return 2
+  fi
+  [[ -e "$1" ]] || { printf 'bak: no such file: %s\n' "$1" >&2; return 1; }
+  [[ -f "$1" ]] || { printf 'bak: not a regular file: %s\n' "$1" >&2; return 2; }
+
+  local target="$1.bak-$(date +%Y%m%d-%H%M%S)"
+  cp -p -- "$1" "$target"
+  printf '%s -> %s\n' "$1" "$target"
+}
