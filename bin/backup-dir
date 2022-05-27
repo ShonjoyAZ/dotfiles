@@ -1,0 +1,104 @@
+#!/usr/bin/env bash
+#
+# backup-dir - create a dated tar.gz snapshot of a directory.
+#
+set -euo pipefail
+
+readonly SCRIPT_NAME="${0##*/}"
+readonly DEFAULT_OUTPUT="${BACKUP_DIR:-$HOME/backups}"
+
+OUTPUT="$DEFAULT_OUTPUT"
+LABEL=""
+COMPRESS_LEVEL=6
+
+usage() {
+  cat <<'EOF'
+Usage: backup-dir [options] <directory>
+
+Write <directory> into a gzip-compressed tar archive named
+<name>-YYYYmmdd-HHMMSS.tar.gz. The archive never contains itself.
+
+Options:
+  -o, --output DIR     Where to write archives (default: $BACKUP_DIR, else ~/backups).
+  -l, --label NAME     Use NAME instead of the source directory's own name.
+  -c, --level N        gzip level 1-9 (default: 6).
+  -h, --help           Show this help and exit.
+
+Examples:
+  backup-dir ~/projects
+  backup-dir -o /mnt/usb -l work ~/projects/api
+  backup-dir --level 9 /etc
+
+Exit status: 0 on success, 1 on failure, 2 on bad usage.
+EOF
+}
+
+die() { printf '%s: error: %s\n' "$SCRIPT_NAME" "$*" >&2; exit 1; }
+bad_usage() { printf '%s: %s\n\n' "$SCRIPT_NAME" "$*" >&2; usage >&2; exit 2; }
+
+while (( $# )); do
+  case "$1" in
+    -o|--output)
+      [[ $# -ge 2 ]] || bad_usage "--output requires a directory"
+      OUTPUT="$2"
+      shift
+      ;;
+    --output=*) OUTPUT="${1#*=}" ;;
+    -l|--label)
+      [[ $# -ge 2 ]] || bad_usage "--label requires a name"
+      LABEL="$2"
+      shift
+      ;;
+    --label=*) LABEL="${1#*=}" ;;
+    -c|--level)
+      [[ $# -ge 2 ]] || bad_usage "--level requires a number"
+      COMPRESS_LEVEL="$2"
+      shift
+      ;;
+    --level=*) COMPRESS_LEVEL="${1#*=}" ;;
+    -h|--help) usage; exit 0 ;;
+    --) shift; break ;;
+    -*) bad_usage "unknown option: $1" ;;
+    *) break ;;
+  esac
+  shift
+done
+
+(( $# == 1 )) || bad_usage "expected exactly one directory, got $#"
+SOURCE="${1%/}"
+SOURCE="${SOURCE:-/}"
+
+[[ -e "$SOURCE" ]] || die "no such path: $SOURCE"
+[[ -d "$SOURCE" ]] || die "not a directory: $SOURCE"
+[[ -r "$SOURCE" ]] || die "directory is not readable: $SOURCE"
+[[ "$COMPRESS_LEVEL" =~ ^[1-9]$ ]] || bad_usage "--level must be 1-9, got '$COMPRESS_LEVEL'"
+[[ -n "$OUTPUT" ]] || bad_usage "--output cannot be empty"
+
+abs_source="$(cd -- "$SOURCE" && pwd -P)"
+name="${LABEL:-$(basename -- "$abs_source")}"
+[[ -n "$name" && "$name" != "/" ]] || name="root"
+
+mkdir -p -- "$OUTPUT" || die "cannot create output directory: $OUTPUT"
+abs_output="$(cd -- "$OUTPUT" && pwd -P)"
+[[ -w "$abs_output" ]] || die "output directory is not writable: $abs_output"
+
+stamp="$(date +%Y%m%d-%H%M%S)"
+archive="$abs_output/$name-$stamp.tar.gz"
+[[ ! -e "$archive" ]] || die "refusing to overwrite existing archive: $archive"
+
+parent="$(dirname -- "$abs_source")"
+base="$(basename -- "$abs_source")"
+
+printf 'source:  %s\n' "$abs_source"
+printf 'archive: %s\n' "$archive"
+
+tar --create \
+  --use-compress-program "gzip -$COMPRESS_LEVEL" \
+  --file "$archive" \
+  --directory "$parent" \
+  --exclude="$name-$stamp.tar.gz" \
+  -- "$base" || die "tar failed; partial archive left at $archive"
+
+size="$(wc -c <"$archive" | tr -d ' ')"
+printf 'size:    %s bytes\n' "$size"
+printf 'done\n'
