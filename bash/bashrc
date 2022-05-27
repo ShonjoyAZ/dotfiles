@@ -1,0 +1,197 @@
+# shellcheck shell=bash
+#
+# ~/.bashrc - interactive bash configuration.
+# Managed by the dotfiles repo; edit the repository copy, not the symlink.
+
+# Non-interactive shells (scripts, scp, cron) exit here so nothing slow runs.
+case $- in
+  *i*) ;;
+  *) return 0 ;;
+esac
+
+# ---------------------------------------------------------------------------
+# history
+# ---------------------------------------------------------------------------
+# ignoreboth  = skip duplicate lines and lines starting with a space
+# erasedups   = drop older copies of a command when it is repeated
+export HISTCONTROL=ignoreboth:erasedups
+export HISTSIZE=50000
+export HISTFILESIZE=100000
+export HISTFILE="${HISTFILE:-$HOME/.bash_history}"
+
+shopt -s histappend checkwinsize cmdhist
+shopt -s histverify
+shopt -s direxpand globstar
+shopt -s cdspell dirspell
+shopt -s checkjobs
+
+# ---------------------------------------------------------------------------
+# environment
+# ---------------------------------------------------------------------------
+export EDITOR="${EDITOR:-vim}"
+export VISUAL="${VISUAL:-$EDITOR}"
+export PAGER="${PAGER:-less}"
+export LESS="-FRX"
+export MANPAGER="less -FRX"
+export PYTHONWARNINGS="${PYTHONWARNINGS:-default}"
+
+# Private binaries first, then the classic ~/bin. No duplicates, no PATH bloat.
+for __dotfiles_dir in "$HOME/.local/bin" "$HOME/bin"; do
+  if [[ -d "$__dotfiles_dir" ]]; then
+    case ":$PATH:" in
+      *":$__dotfiles_dir:"*) ;;
+      *) PATH="$__dotfiles_dir:$PATH" ;;
+    esac
+  fi
+done
+unset __dotfiles_dir
+export PATH
+
+umask 022
+
+# ---------------------------------------------------------------------------
+# prompt: user@host, path, git branch, non-zero exit status, clock
+# ---------------------------------------------------------------------------
+__dotfiles_git_branch() {
+  command -v git >/dev/null 2>&1 || return 0
+
+  local branch
+  branch="$(command git symbolic-ref --quiet --short HEAD 2>/dev/null)" ||
+    branch="$(command git rev-parse --short HEAD 2>/dev/null)" ||
+    return 0
+  [[ -n "$branch" ]] || return 0
+
+  local dirty=""
+  if [[ -n "$(command git status --porcelain --ignore-submodules 2>/dev/null)" ]]; then
+    dirty="*"
+  fi
+
+  printf '%s%s' "$branch" "$dirty"
+}
+
+__dotfiles_prompt() {
+  local status=$?                # must be the very first thing we read
+  history -a 2>/dev/null || true # share this session's lines with other shells
+
+  local reset=$'\001\e[0m\002'
+  local bold=$'\001\e[1m\002'
+  local dim=$'\001\e[90m\002'
+  local user=$'\001\e[32m\002'
+  local path=$'\001\e[34m\002'
+  local branch_colour=$'\001\e[33m\002'
+  local bad=$'\001\e[31m\002'
+
+  local branch git_part="" status_part=""
+  branch="$(__dotfiles_git_branch)"
+  [[ -n "$branch" ]] && git_part=" ${branch_colour}${branch}${reset}"
+  (( status != 0 )) && status_part=" ${bad}${status}${reset}"
+
+  PS1="\n${dim}\A${reset} ${user}\u@\h${reset} ${path}\w${reset}${git_part}${status_part}\n${bold}\$${reset} "
+}
+
+PROMPT_COMMAND="__dotfiles_prompt"
+export PROMPT_COMMAND
+
+# ---------------------------------------------------------------------------
+# Ctrl-R: pure-bash incremental history search (no fzf, no external tools)
+# ---------------------------------------------------------------------------
+
+# Prints matching history lines, newest first, with index numbers stripped.
+__dotfiles_history_matches() {
+  local needle="$1" raw cmd count=0
+  local -a out=()
+
+  while IFS= read -r raw; do
+    [[ "$raw" =~ ^[[:space:]]*[0-9]+\*?[[:space:]]+(.*)$ ]] || continue
+    cmd="${BASH_REMATCH[1]}"
+    [[ "$cmd" == *"$needle"* ]] || continue
+    if (( count > 0 )) && [[ "${out[0]}" == "$cmd" ]]; then
+      continue
+    fi
+    out=("$cmd" "${out[@]}")
+    count=$((count + 1))
+    (( count >= 100 )) && break
+  done < <(HISTTIMEFORMAT= builtin history)
+
+  (( count > 0 )) && printf '%s\n' "${out[@]}"
+}
+
+# Bound to Ctrl-R by the bindx call below.
+__dotfiles_histsearch() {
+  local query="" key
+  local -a hits=()
+  local index=0 saved_stty
+
+  saved_stty="$(stty -g </dev/tty 2>/dev/null)" || return 1
+
+  while true; do
+    if [[ -n "$query" ]]; then
+      mapfile -t hits < <(__dotfiles_history_matches "$query")
+    else
+      hits=()
+    fi
+    (( index >= ${#hits[@]} )) && index=0
+
+    printf '\r\033[2K(bsearch)`%s\x27: %s' "$query" "${hits[index]:-}" >/dev/tty
+
+    IFS= read -rsn1 key </dev/tty || break
+    case "$key" in
+      '')            # Enter: accept the highlighted match
+        break
+        ;;
+      $'\x03'|$'\x07')   # Ctrl-C / Ctrl-G: cancel
+        printf '\r\033[2K' >/dev/tty
+        stty "$saved_stty" 2>/dev/null || true
+        return 1
+        ;;
+      $'\x7f')       # Backspace
+        query="${query%?}"
+        index=0
+        ;;
+      $'\x12')       # Ctrl-R again: cycle through matches
+        (( ${#hits[@]} > 0 )) && index=$(((index + 1) % ${#hits[@]}))
+        ;;
+      $'\x1b')
+        printf '\r\033[2K' >/dev/tty
+        stty "$saved_stty" 2>/dev/null || true
+        return 1
+        ;;
+      *)
+        query+="$key"
+        index=0
+        ;;
+    esac
+  done
+
+  printf '\r\033[2K' >/dev/tty
+  stty "$saved_stty" 2>/dev/null || true
+
+  if (( ${#hits[@]} > 0 )); then
+    READLINE_LINE="${hits[index]}"
+  else
+    READLINE_LINE="$query"
+  fi
+  READLINE_POINT=${#READLINE_LINE}
+}
+
+# ---------------------------------------------------------------------------
+# local configuration: aliases and helpers live in their own files
+# ---------------------------------------------------------------------------
+if [[ -r "$HOME/.bash_aliases" ]]; then
+  # shellcheck source=/dev/null
+  . "$HOME/.bash_aliases"
+fi
+
+if [[ -r "$HOME/.bash_functions.sh" ]]; then
+  # shellcheck source=/dev/null
+  . "$HOME/.bash_functions.sh"
+fi
+
+if [[ $- == *i* ]]; then
+  bind -x '"\C-r":__dotfiles_histsearch' 2>/dev/null || true
+  bind 'set completion-ignore-case on' 2>/dev/null || true
+  bind 'set show-all-if-ambiguous on' 2>/dev/null || true
+  bind 'TAB:menu-complete' 2>/dev/null || true
+  bind '"\e[A": history-search-backward' 2>/dev/null || true
+  bind '"\e[B": history-search-forward' 2>/dev/null || true
+fi
