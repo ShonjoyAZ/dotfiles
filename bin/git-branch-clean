@@ -1,0 +1,108 @@
+#!/usr/bin/env bash
+#
+# git-branch-clean - delete local branches that are already merged upstream.
+#
+set -euo pipefail
+
+readonly SCRIPT_NAME="${0##*/}"
+
+DRY_RUN=0
+FORCE=0
+BASE=""
+
+usage() {
+  cat <<'EOF'
+Usage: git-branch-clean [options]
+
+Delete local branches that are already merged into the base branch. The
+current branch and the base branch are never deleted.
+
+Options:
+  -n, --dry-run       List the branches that would be deleted, delete nothing.
+  -f, --force         Use "git branch -D" (also drops unmerged branches).
+  -b, --base BRANCH   Base branch to compare against.
+                      Default: origin/HEAD, then main, then master.
+  -h, --help          Show this help and exit.
+
+Exit status: 0 on success, 1 when not in a repository, 2 on bad usage.
+EOF
+}
+
+die() { printf '%s: error: %s\n' "$SCRIPT_NAME" "$*" >&2; exit 1; }
+bad_usage() { printf '%s: %s\n\n' "$SCRIPT_NAME" "$*" >&2; usage >&2; exit 2; }
+
+while (( $# )); do
+  case "$1" in
+    -n|--dry-run) DRY_RUN=1 ;;
+    -f|--force)   FORCE=1 ;;
+    -b|--base)
+      [[ $# -ge 2 ]] || bad_usage "--base requires a branch name"
+      BASE="$2"
+      shift
+      ;;
+    --base=*) BASE="${1#*=}" ;;
+    -h|--help) usage; exit 0 ;;
+    *) bad_usage "unknown argument: $1" ;;
+  esac
+  shift
+done
+
+command -v git >/dev/null 2>&1 || die "git is not installed"
+git rev-parse --is-inside-work-tree >/dev/null 2>&1 || die "not inside a git work tree"
+
+if [[ -n "$BASE" ]]; then
+  git show-ref --verify --quiet "refs/heads/$BASE" ||
+    die "base branch does not exist locally: $BASE"
+fi
+
+if [[ -z "$BASE" ]]; then
+  BASE="$(git symbolic-ref --quiet --short refs/remotes/origin/HEAD 2>/dev/null || true)"
+  BASE="${BASE#origin/}"
+fi
+if [[ -z "$BASE" ]]; then
+  for candidate in main master; do
+    if git show-ref --verify --quiet "refs/heads/$candidate"; then
+      BASE="$candidate"
+      break
+    fi
+  done
+fi
+[[ -n "$BASE" ]] || die "cannot determine a base branch; pass --base BRANCH"
+
+current="$(git symbolic-ref --quiet --short HEAD 2>/dev/null || true)"
+printf 'base branch: %s\n' "$BASE"
+printf 'current:     %s\n' "${current:-<detached HEAD>}"
+
+merged=()
+while IFS= read -r branch; do
+  [[ -n "$branch" ]] || continue
+  [[ "$branch" == "$BASE" || "$branch" == "$current" ]] && continue
+  merged+=("$branch")
+done < <(git branch --merged "$BASE" --format='%(refname:short)')
+
+if (( ${#merged[@]} == 0 )); then
+  printf 'nothing to clean\n'
+  exit 0
+fi
+
+printf '\n'
+if (( DRY_RUN )); then
+  printf 'would delete %d branch(es):\n' "${#merged[@]}"
+  printf '  %s\n' "${merged[@]}"
+  exit 0
+fi
+
+deleted=0
+for branch in "${merged[@]}"; do
+  if (( FORCE )); then
+    if git branch -D -- "$branch"; then
+      deleted=$((deleted + 1))
+    fi
+  else
+    if git branch -d -- "$branch"; then
+      deleted=$((deleted + 1))
+    fi
+  fi
+done
+
+printf '\ndeleted %d of %d merged branch(es)\n' "$deleted" "${#merged[@]}"
