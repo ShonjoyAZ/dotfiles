@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+#
+# note - append a timestamped note to a markdown file (default ~/notes.md).
+#
+set -euo pipefail
+
+readonly SCRIPT_NAME="${0##*/}"
+readonly DEFAULT_FILE="${NOTES_FILE:-$HOME/notes.md}"
+readonly HEADER="# Notes"
+
+FILE="$DEFAULT_FILE"
+TAG=""
+
+usage() {
+  cat <<'EOF'
+Usage: note [options] <text...>
+
+Append a timestamped bullet to a markdown file.
+
+Options:
+  -f, --file PATH   File to append to (default: $NOTES_FILE, else ~/notes.md).
+  -t, --tag TAG     Prefix the note with an inline code tag, e.g. -t work.
+  -h, --help        Show this help and exit.
+
+Examples:
+  note remember to renew the TLS certificate
+  note -t deploy "rolled back api to 1.4.2"
+  note -f ./scratch.md quick thought
+
+Exit status: 0 on success, 1 on I/O error, 2 on bad usage.
+EOF
+}
+
+die() { printf '%s: error: %s\n' "$SCRIPT_NAME" "$*" >&2; exit 1; }
+bad_usage() { printf '%s: %s\n\n' "$SCRIPT_NAME" "$*" >&2; usage >&2; exit 2; }
+
+while (( $# )); do
+  case "$1" in
+    -f|--file)
+      [[ $# -ge 2 ]] || bad_usage "--file requires a path"
+      FILE="$2"
+      shift
+      ;;
+    --file=*) FILE="${1#*=}" ;;
+    -t|--tag)
+      [[ $# -ge 2 ]] || bad_usage "--tag requires a value"
+      TAG="$2"
+      shift
+      ;;
+    --tag=*) TAG="${1#*=}" ;;
+    -h|--help) usage; exit 0 ;;
+    --) shift; break ;;
+    -*) bad_usage "unknown option: $1" ;;
+    *) break ;;
+  esac
+  shift
+done
+
+(( $# )) || bad_usage "no note text given"
+
+text="$*"
+[[ -n "${text//[[:space:]]/}" ]] || bad_usage "note text is empty after trimming"
+[[ -n "$FILE" ]] || bad_usage "file path is empty"
+
+if [[ -n "$TAG" ]]; then
+  text="\`$TAG\` $text"
+fi
+
+dir="$(dirname -- "$FILE")"
+if [[ ! -d "$dir" ]]; then
+  mkdir -p -- "$dir" 2>/dev/null || die "cannot create directory: $dir"
+fi
+[[ -w "$dir" ]] || die "directory is not writable: $dir"
+
+stamp="$(date +'%Y-%m-%d %H:%M')"
+
+if [[ ! -f "$FILE" ]]; then
+  printf '%s\n\n' "$HEADER" >"$FILE" || die "cannot write $FILE"
+fi
+
+printf -- '- [%s] %s\n' "$stamp" "$text" >>"$FILE" || die "cannot append to $FILE"
+printf 'noted in %s\n' "$FILE"
