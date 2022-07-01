@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+#
+# ports - show the sockets this machine is listening on.
+#
+set -euo pipefail
+
+readonly SCRIPT_NAME="${0##*/}"
+
+PROTO="all"
+SHOW_PROCESS=0
+NUMERIC=1
+
+usage() {
+  cat <<'EOF'
+Usage: ports [options]
+
+Print listening TCP and/or UDP sockets, with the owning process when possible.
+
+Options:
+  -t, --tcp        TCP sockets only.
+  -u, --udp        UDP sockets only.
+  -p, --process    Show the owning process (needs root for other users' sockets).
+  -r, --resolve    Resolve port numbers to service names.
+  -h, --help       Show this help and exit.
+
+Uses "ss" when available and falls back to "netstat".
+
+Exit status: 0 on success, 1 when no socket tool exists, 2 on bad usage.
+EOF
+}
+
+die() { printf '%s: error: %s\n' "$SCRIPT_NAME" "$*" >&2; exit 1; }
+bad_usage() { printf '%s: %s\n\n' "$SCRIPT_NAME" "$*" >&2; usage >&2; exit 2; }
+
+while (( $# )); do
+  case "$1" in
+    -t|--tcp)     PROTO="tcp" ;;
+    -u|--udp)     PROTO="udp" ;;
+    -p|--process) SHOW_PROCESS=1 ;;
+    -r|--resolve) NUMERIC=0 ;;
+    -h|--help)    usage; exit 0 ;;
+    *) bad_usage "unknown argument: $1" ;;
+  esac
+  shift
+done
+
+if command -v ss >/dev/null 2>&1; then
+  args=(-l)
+  case "$PROTO" in
+    tcp) args+=(-t) ;;
+    udp) args+=(-u) ;;
+    *)   args+=(-t -u) ;;
+  esac
+  if (( NUMERIC )); then args+=(-n); fi
+  if (( SHOW_PROCESS )); then args+=(-p); fi
+  printf '# %s %s\n' "$(command -v ss)" "${args[*]}"
+  exec ss "${args[@]}"
+fi
+
+if command -v netstat >/dev/null 2>&1; then
+  args=(-l)
+  case "$PROTO" in
+    tcp) args+=(-t) ;;
+    udp) args+=(-u) ;;
+    *)   args+=(-t -u) ;;
+  esac
+  if (( NUMERIC )); then args+=(-n); fi
+  if (( SHOW_PROCESS )); then args+=(-p); fi
+  printf '# %s %s\n' "$(command -v netstat)" "${args[*]}"
+  exec netstat "${args[@]}"
+fi
+
+die "neither ss nor netstat is installed"
