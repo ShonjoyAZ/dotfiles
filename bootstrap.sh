@@ -28,3 +28,8 @@ software and never calls sudo.
 EOF
 }
 
+detect_shell_name() {
+  local shell_path="$1"
+  printf '%s\n' "${shell_path##*/}"
+}
+
