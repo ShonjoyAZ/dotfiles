@@ -67,3 +67,44 @@ next_steps() {
 EOF
 }
 
+main() {
+  local -a install_args=()
+  local prefix=""
+
+  while (( $# )); do
+    case "$1" in
+      -h|--help) usage; exit 0 ;;
+      -n|--dry-run|-u|--uninstall|-p|--packages) install_args+=("$1") ;;
+      --prefix)
+        [[ $# -ge 2 ]] || { usage >&2; die "--prefix requires a directory"; }
+        install_args+=("$1" "$2")
+        prefix="$2"
+        shift
+        ;;
+      --prefix=*) install_args+=("$1"); prefix="${1#*=}" ;;
+      *) usage >&2; die "unknown argument: $1" ;;
+    esac
+    shift
+  done
+
+  [[ -x "$DOTFILES_DIR/install.sh" ]] || die "install.sh is missing or not executable in $DOTFILES_DIR"
+
+  printf '==> running install.sh'
+  (( ${#install_args[@]} )) && printf ' %s' "${install_args[@]}"
+  printf '\n'
+
+  "$DOTFILES_DIR/install.sh" "${install_args[@]}"
+
+  local distro_id="unknown"
+  if [[ -r /etc/os-release ]]; then
+    distro_id="$(sed -n 's/^ID=//p' /etc/os-release | head -n 1 | tr -d '"')"
+    distro_id="${distro_id:-unknown}"
+  fi
+
+  next_steps "$distro_id" "${SHELL:-/bin/sh}"
+  [[ -n "$prefix" ]] && printf '\n  (installed into prefix: %s)\n' "$prefix"
+
+  return 0
+}
+
+main "$@"
