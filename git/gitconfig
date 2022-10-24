@@ -1,0 +1,113 @@
+# ~/.gitconfig - shared git configuration.
+#
+# No identity is committed here on purpose; set it per machine:
+#   git config --global user.name  "Your Name"
+#   git config --global user.email "you@example.com"
+
+[init]
+	defaultBranch = main
+
+[core]
+	editor = vim
+	pager = less -FRX
+	excludesFile = ~/.gitignore_global
+	autocrlf = input
+	whitespace = fix,cr-at-eol
+
+[color]
+	ui = auto
+
+[pull]
+	rebase = false
+	ff = only
+
+[push]
+	default = simple
+	autoSetupRemote = true
+
+[fetch]
+	prune = true
+	pruneTags = true
+
+[rebase]
+	autoStash = true
+	autoSquash = true
+	updateRefs = true
+
+[merge]
+	conflictStyle = diff3
+	ff = false
+
+[diff]
+	algorithm = histogram
+	colorMoved = default
+	renames = copies
+	mnemonicPrefix = true
+
+[status]
+	showUntrackedFiles = normal
+	submoduleSummary = true
+
+[log]
+	date = iso
+	showSignature = false
+
+[rerere]
+	enabled = true
+	autoupdate = true
+
+[commit]
+	verbose = true
+
+[tag]
+	gpgSign = false
+
+[help]
+	autocorrect = 10
+
+[include]
+	# machine-local overrides, usually credentials or work identities
+	path = ~/.gitconfig.local
+
+[alias]
+	# short forms
+	st = status --short --branch
+	co = checkout
+	br = branch --verbose --verbose
+	cm = commit --message
+	amend = commit --amend --no-edit
+	undo = reset --soft HEAD~1
+	unstage = restore --staged
+
+	# diff helpers
+	df = diff --stat --patch --find-renames
+	ds = diff --staged --patch
+
+	# a real pretty log: graph, relative dates, refs, author
+	lg = log --graph --abbrev-commit --decorate --date=relative --format=format:'%C(bold blue)%h%C(reset) - %C(bold green)(%ar)%C(reset) %C(white)%s%C(reset) %C(dim white)- %an%C(reset)%C(auto)%d%C(reset)'
+	ll = log --pretty=format:'%C(yellow)%h %C(cyan)%ad %C(reset)%s%C(auto)%d%C(reset) %C(dim white)(%an)%C(reset)' --date=short -n 30
+	last = log -1 HEAD --stat --patch
+	who = shortlog --summary --numbered --email
+
+	# branch hygiene
+	merged = branch --merged
+	cleanup = "!f() { git branch --merged \"${1:-main}\" | grep -v -E '^\\*|main|master' | xargs -r git branch -d; }; f"
+	sync = "!f() { git fetch --all --prune --tags && git rebase --autostash '@{upstream}'; }; f"
+
+	# stash shortcuts
+	sl = stash list
+	sp = stash push --include-untracked
+	sa = stash apply
+
+	# files and review
+	files = ls-files --eol
+	contrib = shortlog --summary --numbered --no-merges
+
+# Credential helpers: enable exactly one of these on your machine.
+#   Linux with libsecret installed:
+#     [credential]
+#         helper = libsecret
+#   Plain-text store (only on a machine you trust):
+#     [credential]
+#         helper = store --file ~/.git-credentials
+#   Nothing is enabled by default; git falls back to asking every time.
