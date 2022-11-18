@@ -1,0 +1,65 @@
+# ~/.gitignore_global - noise that is never worth committing.
+# Enable with: git config --global core.excludesFile ~/.gitignore_global
+
+# editors and IDEs
+*~
+*.swp
+*.swo
+*.swn
+.idea/
+.vscode/
+*.iml
+.tags
+
+# OS clutter
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+Thumbs.db
+desktop.ini
+
+# build and dependency noise
+build/
+dist/
+target/
+node_modules/
+*.py[cod]
+__pycache__/
+*.egg-info/
+.eggs/
+.cache/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.tox/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+
+# virtual environments
+.venv/
+venv/
+env/
+.env
+.env.*
+
+# local overrides and secrets
+*.local
+*.local.*
+secrets.*
+*.pem
+*.key
+!*.pub
+
+# logs and dumps
+*.log
+*.tmp
+*.bak-*
+core
+core.*
+*.sqlite
+*.sqlite3
+*.db
