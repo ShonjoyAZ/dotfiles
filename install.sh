@@ -28,3 +28,4 @@ backed_up=0
 removed=0
 left_alone=0
 
+info()  { printf '  %s\n' "$*"; }
