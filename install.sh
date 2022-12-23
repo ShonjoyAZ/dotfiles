@@ -29,3 +29,4 @@ removed=0
 left_alone=0
 
 info()  { printf '  %s\n' "$*"; }
+step()  { printf '\n==> %s\n' "$*"; }
