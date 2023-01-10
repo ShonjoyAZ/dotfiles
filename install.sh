@@ -31,3 +31,4 @@ left_alone=0
 info()  { printf '  %s\n' "$*"; }
 step()  { printf '\n==> %s\n' "$*"; }
 warn()  { printf '%s: warning: %s\n' "$SCRIPT_NAME" "$*" >&2; }
+die()   { printf '%s: error: %s\n' "$SCRIPT_NAME" "$*" >&2; exit 1; }
