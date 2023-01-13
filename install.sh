@@ -38,3 +38,31 @@ usage_error() {
   exit 2
 }
 
+usage() {
+  cat <<'EOF'
+Usage: install.sh [options]
+
+Symlink the dotfiles in this repository into your home directory.
+
+Options:
+  -n, --dry-run        Show what would happen, change nothing.
+  -u, --uninstall      Remove the symlinks that this repository created.
+  -p, --packages       Install the base package set for the detected distro.
+      --prefix DIR     Install into DIR instead of $HOME (also $DOTFILES_PREFIX).
+  -h, --help           Show this help and exit.
+
+Examples:
+  ./install.sh --dry-run
+  ./install.sh
+  ./install.sh --uninstall
+  DOTFILES_PREFIX=/tmp/sandbox ./install.sh --dry-run
+
+Exit status: 0 on success, 1 on error, 2 on bad usage.
+EOF
+}
+
+# ---------------------------------------------------------------------------
+# environment detection
+# ---------------------------------------------------------------------------
+
+# Prints "<id> <id_like>" from /etc/os-release, or "unknown " when unavailable.
