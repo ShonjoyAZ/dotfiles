@@ -66,3 +66,13 @@ EOF
 # ---------------------------------------------------------------------------
 
 # Prints "<id> <id_like>" from /etc/os-release, or "unknown " when unavailable.
+detect_distro() {
+  local id="" like=""
+  if [[ -r /etc/os-release ]]; then
+    id="$(sed -n 's/^ID=//p' /etc/os-release | head -n 1 | tr -d '"')"
+    like="$(sed -n 's/^ID_LIKE=//p' /etc/os-release | head -n 1 | tr -d '"')"
+  fi
+  printf '%s %s\n' "${id:-unknown}" "$like"
+}
+
+# Maps a distro id to the package manager used by its family.
