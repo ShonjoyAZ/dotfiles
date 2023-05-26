@@ -76,3 +76,29 @@ detect_distro() {
 }
 
 # Maps a distro id to the package manager used by its family.
+package_manager_for() {
+  local id="$1" like="$2"
+  case " $id $like " in
+    *" fedora "*|*" rhel "*|*" centos "*|*" rocky "*|*" almalinux "*) printf 'dnf\n' ;;
+    *" debian "*|*" ubuntu "*|*" linuxmint "*|*" pop "*)                printf 'apt-get\n' ;;
+    *" arch "*|*" manjaro "*|*" endeavouros "*)                          printf 'pacman\n' ;;
+    *" opensuse "*|*" suse "*|*" sles "*)                                printf 'zypper\n' ;;
+    *" alpine "*)                                                        printf 'apk\n' ;;
+    *)
+      local candidate
+      for candidate in dnf apt-get pacman zypper apk; do
+        if command -v "$candidate" >/dev/null 2>&1; then
+          printf '%s\n' "$candidate"
+          return 0
+        fi
+      done
+      printf 'unknown\n'
+      ;;
+  esac
+}
+
+# ---------------------------------------------------------------------------
+# the link table
+# ---------------------------------------------------------------------------
+
+# Emits "source-relative-to-repo destination-relative-to-prefix" pairs.
