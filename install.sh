@@ -102,3 +102,28 @@ package_manager_for() {
 # ---------------------------------------------------------------------------
 
 # Emits "source-relative-to-repo destination-relative-to-prefix" pairs.
+link_pairs() {
+  cat <<'PAIRS'
+bash/bashrc .bashrc
+bash/bash_aliases .bash_aliases
+bash/bash_functions.sh .bash_functions.sh
+zsh/zshrc .zshrc
+zsh/zsh_plugins.txt .zsh_plugins.txt
+git/gitconfig .gitconfig
+git/gitignore_global .gitignore_global
+vim/vimrc .vimrc
+tmux/tmux.conf .tmux.conf
+PAIRS
+
+  local script
+  for script in "$DOTFILES_DIR"/bin/*; do
+    [[ -f "$script" ]] || continue
+    printf 'bin/%s .local/bin/%s\n' "${script##*/}" "${script##*/}"
+  done
+}
+
+# ---------------------------------------------------------------------------
+# backups
+# ---------------------------------------------------------------------------
+
+# Sets BACKUP_DIR to a fresh timestamped directory (created lazily, once).
