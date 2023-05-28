@@ -127,3 +127,22 @@ PAIRS
 # ---------------------------------------------------------------------------
 
 # Sets BACKUP_DIR to a fresh timestamped directory (created lazily, once).
+ensure_backup_dir() {
+  [[ -n "$BACKUP_DIR" ]] && return 0
+
+  local stamp counter=1 candidate
+  stamp="$(date +%Y%m%d-%H%M%S)"
+  candidate="$PREFIX/.dotfiles-backup/$stamp"
+  while [[ -e "$candidate" ]]; do
+    candidate="$PREFIX/.dotfiles-backup/$stamp-$counter"
+    counter=$((counter + 1))
+  done
+
+  mkdir -p -- "$candidate"
+  BACKUP_DIR="$candidate"
+}
+
+# ---------------------------------------------------------------------------
+# install / uninstall
+# ---------------------------------------------------------------------------
+
