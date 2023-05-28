@@ -146,3 +146,51 @@ ensure_backup_dir() {
 # install / uninstall
 # ---------------------------------------------------------------------------
 
+install_links() {
+  local src dest src_path dest_path target backup_path
+
+  while read -r src dest; do
+    src_path="$DOTFILES_DIR/$src"
+    dest_path="$PREFIX/$dest"
+
+    if [[ ! -f "$src_path" ]]; then
+      warn "missing source file: $src"
+      continue
+    fi
+
+    if [[ -L "$dest_path" ]]; then
+      target="$(readlink -f -- "$dest_path" 2>/dev/null || true)"
+      if [[ "$target" == "$(readlink -f -- "$src_path")" ]]; then
+        info "already linked  $dest_path"
+        linked=$((linked + 1))
+        continue
+      fi
+    fi
+
+    if (( DRY_RUN )); then
+      if [[ -e "$dest_path" || -L "$dest_path" ]]; then
+        info "[dry-run] move to backup, then link  $dest_path -> $src_path"
+      else
+        info "[dry-run] link  $dest_path -> $src_path"
+      fi
+      linked=$((linked + 1))
+      continue
+    fi
+
+    mkdir -p -- "$(dirname -- "$dest_path")"
+
+    if [[ -e "$dest_path" || -L "$dest_path" ]]; then
+      ensure_backup_dir
+      backup_path="$BACKUP_DIR/$dest"
+      mkdir -p -- "$(dirname -- "$backup_path")"
+      mv -- "$dest_path" "$backup_path"
+      info "backed up  $dest_path -> $backup_path"
+      backed_up=$((backed_up + 1))
+    fi
+
+    ln -sfn -- "$src_path" "$dest_path"
+    info "linked  $dest_path -> $src_path"
+    linked=$((linked + 1))
+  done < <(link_pairs)
+}
+
