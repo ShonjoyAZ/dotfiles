@@ -194,3 +194,39 @@ install_links() {
   done < <(link_pairs)
 }
 
+uninstall_links() {
+  local src dest dest_path target
+
+  while read -r src dest; do
+    dest_path="$PREFIX/$dest"
+
+    if [[ -L "$dest_path" ]]; then
+      target="$(readlink -f -- "$dest_path" 2>/dev/null || true)"
+      case "$target" in
+        "$DOTFILES_DIR"/*)
+          if (( DRY_RUN )); then
+            info "[dry-run] remove  $dest_path"
+          else
+            rm -f -- "$dest_path"
+            info "removed  $dest_path"
+          fi
+          removed=$((removed + 1))
+          ;;
+        *)
+          warn "left $dest_path in place (points outside this repo: ${target:-dangling})"
+          left_alone=$((left_alone + 1))
+          ;;
+      esac
+    elif [[ -e "$dest_path" ]]; then
+      warn "left $dest_path in place (not a symlink)"
+      left_alone=$((left_alone + 1))
+    else
+      skipped=$((skipped + 1))
+    fi
+  done < <(link_pairs)
+}
+
+# ---------------------------------------------------------------------------
+# optional packages
+# ---------------------------------------------------------------------------
+
