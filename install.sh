@@ -230,3 +230,46 @@ uninstall_links() {
 # optional packages
 # ---------------------------------------------------------------------------
 
+install_packages() {
+  local distro_id distro_like pm
+  read -r distro_id distro_like <<<"$(detect_distro)"
+  pm="$(package_manager_for "$distro_id" "$distro_like")"
+
+  [[ "$pm" != "unknown" ]] || die "no supported package manager found for '${distro_id}'"
+
+  local -a packages=()
+  case "$pm" in
+    apk) packages=(git curl tmux vim less jq) ;;
+    *)   packages=(git curl tmux vim less jq ripgrep fd-find htop) ;;
+  esac
+
+  local -a cmd=()
+  case "$pm" in
+    dnf)     cmd=(dnf install -y "${packages[@]}") ;;
+    apt-get) cmd=(apt-get install -y "${packages[@]}") ;;
+    pacman)  cmd=(pacman -S --needed --noconfirm "${packages[@]}") ;;
+    zypper)  cmd=(zypper install -y "${packages[@]}") ;;
+    apk)     cmd=(apk add "${packages[@]}") ;;
+  esac
+
+  if (( EUID != 0 )); then
+    if command -v sudo >/dev/null 2>&1; then
+      cmd=(sudo "${cmd[@]}")
+    else
+      die "--packages needs root or sudo; re-run as root or install manually: ${cmd[*]}"
+    fi
+  fi
+
+  step "packages ($pm on $distro_id)"
+  printf '  %s\n' "${cmd[*]}"
+  if (( DRY_RUN )); then
+    info "[dry-run] not executing the command above"
+    return 0
+  fi
+  "${cmd[@]}"
+}
+
+# ---------------------------------------------------------------------------
+# main
+# ---------------------------------------------------------------------------
+
