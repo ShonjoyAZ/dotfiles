@@ -273,3 +273,22 @@ install_packages() {
 # main
 # ---------------------------------------------------------------------------
 
+parse_args() {
+  while (( $# )); do
+    case "$1" in
+      -n|--dry-run)   DRY_RUN=1 ;;
+      -u|--uninstall) UNINSTALL=1 ;;
+      -p|--packages)  WITH_PACKAGES=1 ;;
+      --prefix)
+        (( $# >= 2 )) || usage_error "--prefix requires a directory"
+        PREFIX="$2"
+        shift
+        ;;
+      --prefix=*) PREFIX="${1#*=}" ;;
+      -h|--help) usage; exit 0 ;;
+      *) usage_error "unknown argument: $1" ;;
+    esac
+    shift
+  done
+}
+
