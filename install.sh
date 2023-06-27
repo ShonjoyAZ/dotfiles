@@ -292,3 +292,66 @@ parse_args() {
   done
 }
 
+main() {
+  parse_args "$@"
+
+  [[ -n "$PREFIX" ]] || die "--prefix cannot be empty"
+  [[ "$PREFIX" == /* ]] || die "--prefix must be an absolute path (got '$PREFIX')"
+  [[ "$PREFIX" != "/" ]] || die "refusing to install into /"
+
+  PREFIX="${PREFIX%/}"
+  [[ -d "$PREFIX" ]] || die "prefix directory does not exist: $PREFIX"
+
+  local distro_id distro_like mode
+  read -r distro_id distro_like <<<"$(detect_distro)"
+
+  mode="apply"
+  (( DRY_RUN )) && mode="dry-run"
+  (( UNINSTALL )) && mode="$mode + uninstall"
+
+  step "dotfiles installer"
+  info "repository: $DOTFILES_DIR"
+  info "prefix:     $PREFIX"
+  info "distro:     $distro_id${distro_like:+ ($distro_like)}"
+  info "mode:       $mode"
+
+  if (( UNINSTALL )); then
+    step "removing symlinks"
+    uninstall_links
+  else
+    step "linking files"
+    install_links
+  fi
+
+  if (( WITH_PACKAGES )); then
+    install_packages
+  fi
+
+  step "summary"
+  if (( UNINSTALL )); then
+    info "removed:    $removed"
+    info "left alone: $left_alone"
+    info "absent:     $skipped"
+    [[ -n "$BACKUP_DIR" ]] && info "backups are kept in: $BACKUP_DIR"
+    if (( ! DRY_RUN )); then
+      info "your previous files, if any, live under $PREFIX/.dotfiles-backup/"
+      info "restore one with: mv <backup>/<file> $PREFIX/<file>"
+    fi
+  else
+    info "linked:     $linked"
+    info "backed up:  $backed_up"
+    [[ -n "$BACKUP_DIR" ]] && info "backup dir: $BACKUP_DIR"
+    info "$EXTRA_NOTE_SSH"
+    if (( ! DRY_RUN )); then
+      info "open a new shell (or run 'exec bash -l') to pick up the new config"
+    fi
+  fi
+
+  if (( DRY_RUN )); then
+    step "dry-run: nothing was changed"
+  fi
+
+  return 0
+}
+
+main "$@"
