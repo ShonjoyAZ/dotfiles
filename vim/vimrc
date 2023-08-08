@@ -1,0 +1,134 @@
+" ~/.vimrc - plain vim, no plugin manager required.
+" Works on vim 8 and neovim; every optional feature is guarded.
+
+" ---------------------------------------------------------------------------
+" behaviour
+" ---------------------------------------------------------------------------
+set nocompatible
+set encoding=utf-8
+set fileencoding=utf-8
+set backspace=indent,eol,start
+set hidden
+set history=1000
+set undolevels=1000
+set autoread
+set noswapfile
+set confirm
+set mouse=a
+
+" ---------------------------------------------------------------------------
+" appearance
+" ---------------------------------------------------------------------------
+syntax enable
+set number
+set relativenumber
+set cursorline
+set showcmd
+set showmatch
+set laststatus=2
+set scrolloff=5
+set sidescrolloff=5
+set nowrap
+set list
+set listchars=tab:»·,trail:·,extends:›,precedes:‹,nbsp:␣
+set splitright
+set splitbelow
+set wildmenu
+set wildmode=longest:full,full
+set wildignore=*.o,*.obj,*.pyc,__pycache__,node_modules,.git,dist,build
+set termguicolors
+set background=dark
+
+" ---------------------------------------------------------------------------
+" indentation: tabs are typed as spaces
+" ---------------------------------------------------------------------------
+set expandtab
+set tabstop=4
+set softtabstop=4
+set shiftwidth=4
+set shiftround
+set autoindent
+set smartindent
+set copyindent
+set preserveindent
+
+" ---------------------------------------------------------------------------
+" searching
+" ---------------------------------------------------------------------------
+set incsearch
+set hlsearch
+set ignorecase
+set smartcase
+set wrapscan
+
+" ---------------------------------------------------------------------------
+" status line: file, flags, type, position
+" ---------------------------------------------------------------------------
+set statusline=%f\ %m%r%h%w%y\ %=\ %{&fileencoding!=''?&fileencoding:'utf-8'}\ [%l:%c]\ %p%%
+
+" ---------------------------------------------------------------------------
+" filetype detection (guarded: older builds may lack it)
+" ---------------------------------------------------------------------------
+if has('filetype')
+  filetype plugin indent on
+endif
+if has('syntax')
+  syntax on
+endif
+
+" per-file overrides, applied only when the filetype plugin is available
+augroup dotfiles_filetypes
+  autocmd!
+  autocmd FileType make,go setlocal noexpandtab tabstop=4 shiftwidth=4
+  autocmd FileType python setlocal expandtab tabstop=4 shiftwidth=4 textwidth=88
+  autocmd FileType yaml,yml,json,html,css,javascript,typescript setlocal expandtab tabstop=2 shiftwidth=2
+  autocmd FileType gitcommit setlocal spell textwidth=72
+  autocmd FileType markdown setlocal spell wrap linebreak
+augroup END
+
+" jump back to the last known cursor position
+augroup dotfiles_lastpos
+  autocmd!
+  autocmd BufReadPost *
+        \ if line("'\"") > 1 && line("'\"") <= line("$") |
+        \   execute "normal! g`\"" |
+        \ endif
+augroup END
+
+" ---------------------------------------------------------------------------
+" mappings (leader is space)
+" ---------------------------------------------------------------------------
+let mapleader = " "
+let maplocalleader = ","
+
+nnoremap <leader>w :write<CR>
+nnoremap <leader>q :quit<CR>
+nnoremap <leader>x :xit<CR>
+nnoremap <leader>h :nohlsearch<CR>
+nnoremap <leader>e :edit <C-R>=expand('%:p:h').'/'<CR>
+nnoremap <leader>vs :vsplit<CR>
+nnoremap <leader>sp :split<CR>
+
+" sane navigation on wrapped long lines
+nnoremap j gj
+nnoremap k gk
+nnoremap <Down> gj
+nnoremap <Up> gk
+
+" keep the cursor centred when jumping
+nnoremap n nzzzv
+nnoremap N Nzzzv
+
+" Y yanks to end of line, consistent with D and C
+nnoremap Y y$
+
+" move selected lines up and down
+vnoremap J :m '>+1<CR>gv=gv
+vnoremap K :m '<-2<CR>gv=gv
+
+" write with sudo without leaving vim
+cnoremap w!! w !sudo tee >/dev/null %
+
+" toggle numbers and paste mode
+nnoremap <leader>n :setlocal relativenumber!<CR>
+nnoremap <leader>p :setlocal paste!<CR>
