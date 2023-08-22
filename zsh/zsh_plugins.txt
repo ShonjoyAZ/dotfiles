@@ -1,0 +1,26 @@
+# ~/.zsh_plugins.txt
+#
+# This file is documentation, not a plugin manifest: ~/.zshrc contains no
+# plugin manager. It records what is worth installing on a new machine and
+# where the config already looks for it.
+#
+# Everything listed below is optional. When a plugin is absent the matching
+# block in ~/.zshrc simply does not run.
+
+# history substring search on the arrow keys
+#   https://github.com/zsh-users/zsh-autosuggestions
+#   expected path: /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh
+zsh-users/zsh-autosuggestions
+
+# syntax colouring while typing
+#   https://github.com/zsh-users/zsh-syntax-highlighting
+#   expected path: /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
+zsh-users/zsh-syntax-highlighting
+
+# ---------------------------------------------------------------------------
+# installing them without a plugin manager
+# ---------------------------------------------------------------------------
+# Fedora:      sudo dnf install zsh-autosuggestions zsh-syntax-highlighting
+# Debian:      sudo apt install zsh-autosuggestions zsh-syntax-highlighting
+# Arch:        sudo pacman -S zsh-autosuggestions zsh-syntax-highlighting
+# From source: git clone <url> ~/.local/share/<plugin-name>
