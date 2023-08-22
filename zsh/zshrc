@@ -1,0 +1,114 @@
+# ~/.zshrc - zsh configuration for a Linux development box.
+# Deliberately small: no framework and no plugin manager required.
+
+# ---------------------------------------------------------------------------
+# history
+# ---------------------------------------------------------------------------
+HISTFILE="$HOME/.zsh_history"
+HISTSIZE=50000
+SAVEHIST=100000
+setopt extended_history hist_ignore_dups hist_ignore_space hist_reduce_blanks share_history
+
+# ---------------------------------------------------------------------------
+# environment
+# ---------------------------------------------------------------------------
+export EDITOR="${EDITOR:-vim}"
+export VISUAL="${VISUAL:-$EDITOR}"
+export PAGER="${PAGER:-less}"
+export LESS="-FRX"
+umask 022
+
+# `typeset -U` keeps the array free of duplicates, so this stays idempotent.
+typeset -U path
+for dir in "$HOME/.local/bin" "$HOME/bin"; do
+  if [[ -d "$dir" ]]; then
+    path=("$dir" $path)
+  fi
+done
+export PATH
+
+# ---------------------------------------------------------------------------
+# completion and line editing
+# ---------------------------------------------------------------------------
+autoload -Uz compinit
+compinit -i
+
+zstyle ':completion:*' menu select
+zstyle ':completion:*' matcher-list 'm:{a-z}={A-Za-z}'
+zstyle ':completion:*' group-name ''
+zstyle ':completion:*' list-colors ''
+setopt auto_cd auto_pushd correct_all interactive_comments prompt_subst
+setopt pushd_ignore_dups
+
+# Key bindings only make sense in an interactive session; guard the whole block.
+if [[ -o interactive ]] && whence -w bindkey >/dev/null 2>&1; then
+  bindkey -e
+  bindkey '^[[A' history-search-backward
+  bindkey '^[[B' history-search-forward
+  bindkey '^R' history-incremental-search-backward
+  bindkey '^[[1;5C' forward-word
+  bindkey '^[[1;5D' backward-word
+fi
+
+# ---------------------------------------------------------------------------
+# prompt: user@host, path, git branch, non-zero exit code, clock
+# ---------------------------------------------------------------------------
+__git_branch() {
+  command -v git >/dev/null 2>&1 || return 0
+
+  local branch
+  branch="$(command git symbolic-ref --quiet --short HEAD 2>/dev/null)" ||
+    branch="$(command git rev-parse --short HEAD 2>/dev/null)" ||
+    return 0
+  [[ -n "$branch" ]] || return 0
+
+  local dirty=""
+  if [[ -n "$(command git status --porcelain --ignore-submodules 2>/dev/null)" ]]; then
+    dirty="*"
+  fi
+  printf '%s%s' "$branch" "$dirty"
+}
+
+PROMPT='%F{green}%n@%m%f %F{blue}%~%f'
+PROMPT+='%(?.. %F{red}%?%f)'
+PROMPT+=' %F{yellow}$(__git_branch)%f'
+PROMPT+=' %# '
+RPROMPT='%F{240}%D{%H:%M:%S}%f'
+
+# ---------------------------------------------------------------------------
+# optional tools: every block is a no-op unless the plugin is installed
+# ---------------------------------------------------------------------------
+for candidate in \
+  /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh \
+  "$HOME/.local/share/zsh-autosuggestions/zsh-autosuggestions.zsh"; do
+  if [[ -r "$candidate" ]]; then
+    source "$candidate"
+    break
+  fi
+done
+
+for candidate in \
+  /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh \
+  "$HOME/.local/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh"; do
+  if [[ -r "$candidate" ]]; then
+    source "$candidate"
+    break
+  fi
+done
+
+# ---------------------------------------------------------------------------
+# shared configuration: one place for aliases and helper functions
+# ---------------------------------------------------------------------------
+if [[ -r "$HOME/.bash_aliases" ]]; then
+  source "$HOME/.bash_aliases"
+fi
+
+if [[ -r "$HOME/.bash_functions.sh" ]]; then
+  source "$HOME/.bash_functions.sh"
+fi
+
+if [[ -o interactive ]] && whence -w bindkey >/dev/null 2>&1; then
+  alias reload='exec zsh -l'
+  alias -g L='| less'
+  alias -g G='| grep'
+fi
