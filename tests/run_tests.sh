@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+#
+# tests/run_tests.sh - self-test for this dotfiles repository.
+#
+# No external test framework and no shellcheck: everything here is plain bash.
+# Run with: ./tests/run_tests.sh   (or: make test)
+#
+# The suite never touches your real home directory: every install runs against
+# a throwaway prefix under mktemp -d.
+#
+set -uo pipefail
+
+readonly SCRIPT_NAME="${0##*/}"
+readonly REPO_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." >/dev/null 2>&1 && pwd -P)"
+
+pass_count=0
+fail_count=0
+
