@@ -16,3 +16,4 @@ readonly REPO_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." >/dev/null 2>&
 pass_count=0
 fail_count=0
 
+ok()   { pass_count=$((pass_count + 1)); printf '  ok    %s\n' "$1"; }
