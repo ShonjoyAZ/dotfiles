@@ -24,3 +24,5 @@ bad()  {
     printf '        %s\n' "$2"
   fi
 }
+section() { printf '\n%s\n' "$1"; }
+
