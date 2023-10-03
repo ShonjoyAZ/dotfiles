@@ -17,3 +17,10 @@ pass_count=0
 fail_count=0
 
 ok()   { pass_count=$((pass_count + 1)); printf '  ok    %s\n' "$1"; }
+bad()  {
+  fail_count=$((fail_count + 1))
+  printf '  FAIL  %s\n' "$1"
+  if [[ -n "${2:-}" ]]; then
+    printf '        %s\n' "$2"
+  fi
+}
