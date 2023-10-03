@@ -26,3 +26,7 @@ bad()  {
 }
 section() { printf '\n%s\n' "$1"; }
 
+exists() {
+  if [[ -e "$2" ]]; then ok "$1"; else bad "$1" "missing: $2"; fi
+}
+
