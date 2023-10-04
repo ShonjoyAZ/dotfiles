@@ -30,3 +30,7 @@ exists() {
   if [[ -e "$2" ]]; then ok "$1"; else bad "$1" "missing: $2"; fi
 }
 
+executable() {
+  if [[ -x "$2" ]]; then ok "$1"; else bad "$1" "not executable: $2"; fi
+}
+
