@@ -34,3 +34,12 @@ executable() {
   if [[ -x "$2" ]]; then ok "$1"; else bad "$1" "not executable: $2"; fi
 }
 
+contains() {
+  local desc="$1" haystack="$2" needle="$3"
+  if [[ "$haystack" == *"$needle"* ]]; then
+    ok "$desc"
+  else
+    bad "$desc" "expected to find: $needle"
+  fi
+}
+
