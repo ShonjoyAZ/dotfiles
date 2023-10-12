@@ -43,3 +43,12 @@ contains() {
   fi
 }
 
+not_contains() {
+  local desc="$1" haystack="$2" needle="$3"
+  if [[ "$haystack" != *"$needle"* ]]; then
+    ok "$desc"
+  else
+    bad "$desc" "did not expect: $needle"
+  fi
+}
+
