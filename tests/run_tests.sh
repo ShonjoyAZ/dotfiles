@@ -52,3 +52,14 @@ not_contains() {
   fi
 }
 
+link_to() {
+  local desc="$1" link="$2" target="$3" actual expected
+  expected="$(readlink -f -- "$target" 2>/dev/null || true)"
+  actual="$(readlink -f -- "$link" 2>/dev/null || true)"
+  if [[ -L "$link" && -n "$actual" && "$actual" == "$expected" ]]; then
+    ok "$desc"
+  else
+    bad "$desc" "$link -> ${actual:-<not a symlink>} (want $expected)"
+  fi
+}
+
