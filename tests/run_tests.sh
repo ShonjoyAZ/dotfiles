@@ -63,3 +63,12 @@ link_to() {
   fi
 }
 
+code_is() {
+  local desc="$1" want="$2" got="$3" detail="${4:-}"
+  if [[ "$want" == "$got" ]]; then
+    ok "$desc"
+  else
+    bad "$desc" "exit status $got, want $want${detail:+ ($detail)}"
+  fi
+}
+
