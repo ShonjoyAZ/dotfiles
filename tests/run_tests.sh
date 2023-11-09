@@ -78,3 +78,11 @@ run() {
 }
 
 # Same as run(), but from inside a directory.
+run_in() {
+  local dir="$1"
+  shift
+  output="$(cd "$dir" && "$@" 2>&1)"
+  status=$?
+}
+
+# Outside any git work tree, the tool must refuse to run.
