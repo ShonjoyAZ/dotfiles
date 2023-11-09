@@ -72,3 +72,9 @@ code_is() {
   fi
 }
 
+run() {
+  output="$("$@" 2>&1)"
+  status=$?
+}
+
+# Same as run(), but from inside a directory.
