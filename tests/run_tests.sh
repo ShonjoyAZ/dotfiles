@@ -94,3 +94,20 @@ refuses_outside_repo() {
   contains "$desc message" "$output" "not inside a git work tree"
 }
 
+shell_scripts() {
+  printf '%s\n' \
+    install.sh \
+    bootstrap.sh \
+    tests/run_tests.sh \
+    bash/bashrc \
+    bash/bash_aliases \
+    bash/bash_functions.sh \
+    zsh/zshrc \
+    bin/backup-dir \
+    bin/git-branch-clean \
+    bin/note \
+    bin/ports
+}
+
+# The link table this repository promises to create. Kept independent of
+# install.sh on purpose: if the two drift apart, the tests fail.
