@@ -111,3 +111,24 @@ shell_scripts() {
 
 # The link table this repository promises to create. Kept independent of
 # install.sh on purpose: if the two drift apart, the tests fail.
+expected_pairs() {
+  cat <<'PAIRS'
+bash/bashrc .bashrc
+bash/bash_aliases .bash_aliases
+bash/bash_functions.sh .bash_functions.sh
+zsh/zshrc .zshrc
+zsh/zsh_plugins.txt .zsh_plugins.txt
+git/gitconfig .gitconfig
+git/gitignore_global .gitignore_global
+vim/vimrc .vimrc
+tmux/tmux.conf .tmux.conf
+bin/backup-dir .local/bin/backup-dir
+bin/git-branch-clean .local/bin/git-branch-clean
+bin/note .local/bin/note
+bin/ports .local/bin/ports
+PAIRS
+}
+
+# ---------------------------------------------------------------------------
+# 1. syntax
+# ---------------------------------------------------------------------------
