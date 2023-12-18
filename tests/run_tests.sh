@@ -86,3 +86,11 @@ run_in() {
 }
 
 # Outside any git work tree, the tool must refuse to run.
+refuses_outside_repo() {
+  local desc="$1"
+  local sandbox="$2"
+  run_in "$sandbox" "$REPO_DIR/bin/git-branch-clean"
+  code_is "$desc" 1 "$status"
+  contains "$desc message" "$output" "not inside a git work tree"
+}
+
