@@ -132,3 +132,26 @@ PAIRS
 # ---------------------------------------------------------------------------
 # 1. syntax
 # ---------------------------------------------------------------------------
+test_syntax() {
+  local script
+  section "syntax: bash -n on every shell script"
+  while IFS= read -r script; do
+    if bash -n "$REPO_DIR/$script" 2>/dev/null; then
+      ok "bash -n $script"
+    else
+      bad "bash -n $script" "$(bash -n "$REPO_DIR/$script" 2>&1 | head -n 1)"
+    fi
+  done < <(shell_scripts)
+
+  if command -v zsh >/dev/null 2>&1; then
+    if zsh -n "$REPO_DIR/zsh/zshrc" 2>/dev/null; then
+      ok "zsh -n zsh/zshrc"
+    else
+      bad "zsh -n zsh/zshrc"
+    fi
+  fi
+}
+
+# ---------------------------------------------------------------------------
+# 2. repository layout
+# ---------------------------------------------------------------------------
