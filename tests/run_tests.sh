@@ -155,3 +155,29 @@ test_syntax() {
 # ---------------------------------------------------------------------------
 # 2. repository layout
 # ---------------------------------------------------------------------------
+test_layout() {
+  section "layout: required files and permissions"
+  exists "README.md" "$REPO_DIR/README.md"
+  exists "CHANGELOG.md" "$REPO_DIR/CHANGELOG.md"
+  exists "LICENSE" "$REPO_DIR/LICENSE"
+  exists ".gitignore" "$REPO_DIR/.gitignore"
+  exists "Makefile" "$REPO_DIR/Makefile"
+  exists "ssh/config.example" "$REPO_DIR/ssh/config.example"
+  exists "git/gitconfig" "$REPO_DIR/git/gitconfig"
+  exists "git/gitignore_global" "$REPO_DIR/git/gitignore_global"
+  exists "vim/vimrc" "$REPO_DIR/vim/vimrc"
+  exists "tmux/tmux.conf" "$REPO_DIR/tmux/tmux.conf"
+  exists "zsh/zsh_plugins.txt" "$REPO_DIR/zsh/zsh_plugins.txt"
+
+  executable "install.sh is executable" "$REPO_DIR/install.sh"
+  executable "bootstrap.sh is executable" "$REPO_DIR/bootstrap.sh"
+  executable "tests/run_tests.sh is executable" "$REPO_DIR/tests/run_tests.sh"
+  executable "bin/git-branch-clean is executable" "$REPO_DIR/bin/git-branch-clean"
+  executable "bin/ports is executable" "$REPO_DIR/bin/ports"
+  executable "bin/note is executable" "$REPO_DIR/bin/note"
+  executable "bin/backup-dir is executable" "$REPO_DIR/bin/backup-dir"
+}
+
+# ---------------------------------------------------------------------------
+# 3. --help output
+# ---------------------------------------------------------------------------
