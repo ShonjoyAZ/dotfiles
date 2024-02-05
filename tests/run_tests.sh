@@ -181,3 +181,28 @@ test_layout() {
 # ---------------------------------------------------------------------------
 # 3. --help output
 # ---------------------------------------------------------------------------
+test_help() {
+  local script name
+  section "help: every entry point has usage output"
+
+  run "$REPO_DIR/install.sh" --help
+  code_is "install.sh --help exits 0" 0 "$status"
+  contains "install.sh --help mentions Usage" "$output" "Usage: install.sh"
+  contains "install.sh --help documents --dry-run" "$output" "--dry-run"
+  contains "install.sh --help documents --uninstall" "$output" "--uninstall"
+
+  run "$REPO_DIR/bootstrap.sh" --help
+  code_is "bootstrap.sh --help exits 0" 0 "$status"
+  contains "bootstrap.sh --help mentions Usage" "$output" "Usage: bootstrap.sh"
+
+  for script in "$REPO_DIR"/bin/*; do
+    name="${script##*/}"
+    run "$script" --help
+    code_is "bin/$name --help exits 0" 0 "$status"
+    contains "bin/$name --help prints usage" "$output" "Usage:"
+  done
+}
+
+# ---------------------------------------------------------------------------
+# 4. dry run
+# ---------------------------------------------------------------------------
