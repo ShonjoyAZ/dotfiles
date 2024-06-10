@@ -206,3 +206,35 @@ test_help() {
 # ---------------------------------------------------------------------------
 # 4. dry run
 # ---------------------------------------------------------------------------
+test_dry_run() {
+  local prefix="$SANDBOX/dryrun" pair src dest before after
+  section "dry-run: reports the plan and changes nothing"
+  mkdir -p "$prefix"
+  printf 'legacy bashrc\n' >"$prefix/.bashrc"
+
+  before="$(find "$prefix" -mindepth 1 | sort)"
+  run "$REPO_DIR/install.sh" --dry-run --prefix "$prefix"
+  code_is "install.sh --dry-run exits 0" 0 "$status"
+  contains "dry-run announces itself" "$output" "[dry-run]"
+
+  while read -r src dest; do
+    contains "dry-run plans $dest" "$output" "$prefix/$dest -> $REPO_DIR/$src"
+  done < <(expected_pairs)
+
+  after="$(find "$prefix" -mindepth 1 | sort)"
+  if [[ "$before" == "$after" ]]; then
+    ok "dry-run created no files"
+  else
+    bad "dry-run created no files" "$(diff <(printf '%s\n' "$before") <(printf '%s\n' "$after") | head -n 3)"
+  fi
+  contains "dry-run left the legacy file untouched" "$(cat "$prefix/.bashrc")" "legacy bashrc"
+  if [[ ! -d "$prefix/.dotfiles-backup" ]]; then
+    ok "dry-run created no backup directory"
+  else
+    bad "dry-run created no backup directory"
+  fi
+}
+
+# ---------------------------------------------------------------------------
+# 5. install
+# ---------------------------------------------------------------------------
