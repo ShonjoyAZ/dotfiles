@@ -238,3 +238,43 @@ test_dry_run() {
 # ---------------------------------------------------------------------------
 # 5. install
 # ---------------------------------------------------------------------------
+test_install() {
+  local prefix="$SANDBOX/install" pair src dest backups
+  section "install: symlinks, backups, idempotency"
+  mkdir -p "$prefix"
+  printf 'legacy bashrc\n' >"$prefix/.bashrc"
+  printf '[user]\n\tname = legacy\n' >"$prefix/.gitconfig"
+
+  run "$REPO_DIR/install.sh" --prefix "$prefix"
+  code_is "install exits 0" 0 "$status"
+  contains "install reports the link count" "$output" "linked:"
+
+  while read -r src dest; do
+    link_to "$dest links to $src" "$prefix/$dest" "$REPO_DIR/$src"
+  done < <(expected_pairs)
+
+  backups="$(find "$prefix/.dotfiles-backup" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | wc -l | tr -d ' ')"
+  code_is "exactly one backup directory" 1 "$backups"
+
+  local backup_dir
+  backup_dir="$(find "$prefix/.dotfiles-backup" -mindepth 1 -maxdepth 1 -type d | head -n 1)"
+  if [[ -f "$backup_dir/.bashrc" ]]; then
+    contains "legacy .bashrc was preserved" "$(cat "$backup_dir/.bashrc")" "legacy bashrc"
+  else
+    bad "legacy .bashrc was preserved" "no .bashrc under $backup_dir"
+  fi
+  exists "legacy .gitconfig was preserved" "$backup_dir/.gitconfig"
+
+  # second run: idempotent
+  run "$REPO_DIR/install.sh" --prefix "$prefix"
+  code_is "second install exits 0" 0 "$status"
+  contains "second install reports already-linked files" "$output" "already linked"
+  contains "second install backs nothing up" "$output" "backed up:  0"
+  backups="$(find "$prefix/.dotfiles-backup" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | wc -l | tr -d ' ')"
+  code_is "second install adds no backup directory" 1 "$backups"
+  link_to ".bashrc still points at the repo" "$prefix/.bashrc" "$REPO_DIR/bash/bashrc"
+}
+
+# ---------------------------------------------------------------------------
+# 6. uninstall
+# ---------------------------------------------------------------------------
