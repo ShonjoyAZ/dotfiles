@@ -278,3 +278,34 @@ test_install() {
 # ---------------------------------------------------------------------------
 # 6. uninstall
 # ---------------------------------------------------------------------------
+test_uninstall() {
+  local prefix="$SANDBOX/install" pair src dest backups
+  section "uninstall: removes only our symlinks"
+  run "$REPO_DIR/install.sh" --uninstall --prefix "$prefix"
+  code_is "uninstall exits 0" 0 "$status"
+
+  while read -r src dest; do
+    if [[ -L "$prefix/$dest" ]]; then
+      bad "$dest was removed" "still a symlink"
+    else
+      ok "$dest was removed"
+    fi
+  done < <(expected_pairs)
+
+  backups="$(find "$prefix/.dotfiles-backup" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | wc -l | tr -d ' ')"
+  code_is "uninstall keeps the backup directory" 1 "$backups"
+
+  run "$REPO_DIR/install.sh" --uninstall --prefix "$prefix"
+  code_is "second uninstall exits 0" 0 "$status"
+
+  # a plain file that is not ours must survive
+  printf 'not ours\n' >"$prefix/.vimrc"
+  run "$REPO_DIR/install.sh" --uninstall --prefix "$prefix"
+  code_is "uninstall tolerates foreign files" 0 "$status"
+  contains "foreign .vimrc left alone" "$(cat "$prefix/.vimrc" 2>/dev/null)" "not ours"
+  rm -f "$prefix/.vimrc"
+}
+
+# ---------------------------------------------------------------------------
+# 7. argument validation
+# ---------------------------------------------------------------------------
