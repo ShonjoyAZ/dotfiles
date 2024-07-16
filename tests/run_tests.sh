@@ -309,3 +309,23 @@ test_uninstall() {
 # ---------------------------------------------------------------------------
 # 7. argument validation
 # ---------------------------------------------------------------------------
+test_arguments() {
+  section "arguments: install.sh rejects bad input"
+  run "$REPO_DIR/install.sh" --definitely-not-a-flag
+  code_is "unknown flag exits 2" 2 "$status"
+  contains "unknown flag prints usage" "$output" "Usage:"
+
+  run "$REPO_DIR/install.sh" --prefix
+  code_is "missing --prefix value exits 2" 2 "$status"
+
+  run "$REPO_DIR/install.sh" --prefix relative/path
+  code_is "relative prefix is rejected" 1 "$status"
+  contains "relative prefix explains itself" "$output" "absolute path"
+
+  run "$REPO_DIR/install.sh" --prefix /nonexistent-dotfiles-prefix
+  code_is "missing prefix directory is rejected" 1 "$status"
+}
+
+# ---------------------------------------------------------------------------
+# 8. shell configuration actually loads
+# ---------------------------------------------------------------------------
