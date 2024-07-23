@@ -329,3 +329,46 @@ test_arguments() {
 # ---------------------------------------------------------------------------
 # 8. shell configuration actually loads
 # ---------------------------------------------------------------------------
+test_shell_config() {
+  local tmp="$SANDBOX/shellchestra"
+  section "shell config: functions and aliases load and behave"
+  mkdir -p "$tmp"
+
+  run bash -c "set -euo pipefail; source '$REPO_DIR/bash/bash_functions.sh'; for f in mkcd gclean serve gsync bak; do declare -F \"\$f\" >/dev/null || exit 1; done"
+  code_is "bash_functions.sh defines the five helpers" 0 "$status"
+
+  run bash -c "source '$REPO_DIR/bash/bash_aliases'; alias gs >/dev/null"
+  code_is "bash_aliases loads" 0 "$status"
+
+  run bash -c "source '$REPO_DIR/bash/bashrc'; printf 'alive\n'"
+  code_is "bashrc returns cleanly when non-interactive" 0 "$status"
+  contains "bashrc keeps the shell usable" "$output" "alive"
+
+  run bash -c "source '$REPO_DIR/bash/bash_functions.sh'; mkcd '$tmp/created/deep' >/dev/null; printf '%s' \"\$PWD\""
+  code_is "mkcd succeeds" 0 "$status"
+  code_is "mkcd changes directory" "$tmp/created/deep" "$output"
+  exists "mkcd created the directory" "$tmp/created/deep"
+
+  run bash -c "source '$REPO_DIR/bash/bash_functions.sh'; mkcd"
+  code_is "mkcd without arguments exits 2" 2 "$status"
+
+  printf 'payload\n' >"$tmp/file.txt"
+  run bash -c "source '$REPO_DIR/bash/bash_functions.sh'; bak '$tmp/file.txt'"
+  code_is "bak succeeds" 0 "$status"
+  local backups
+  backups="$(find "$tmp" -maxdepth 1 -name 'file.txt.bak-*' | wc -l | tr -d ' ')"
+  code_is "bak created one timestamped copy" 1 "$backups"
+
+  run bash -c "source '$REPO_DIR/bash/bash_functions.sh'; bak '$tmp/does-not-exist'"
+  code_is "bak rejects a missing file" 1 "$status"
+
+  run bash -c "source '$REPO_DIR/bash/bash_functions.sh'; serve 70000"
+  code_is "serve rejects an out-of-range port" 2 "$status"
+
+  run bash -c "source '$REPO_DIR/bash/bash_functions.sh'; serve abc"
+  code_is "serve rejects a non-numeric port" 2 "$status"
+}
+
+# ---------------------------------------------------------------------------
+# 9. bin/ scripts behave
+# ---------------------------------------------------------------------------
