@@ -372,3 +372,50 @@ test_shell_config() {
 # ---------------------------------------------------------------------------
 # 9. bin/ scripts behave
 # ---------------------------------------------------------------------------
+test_bin_scripts() {
+  local tmp="$SANDBOX/bin" notes archive
+  section "bin/: helpers do real work"
+  mkdir -p "$tmp"
+
+  notes="$tmp/notes.md"
+  run "$REPO_DIR/bin/note" --file "$notes" --tag work "rolled back the api"
+  code_is "note exits 0" 0 "$status"
+  exists "note created the file" "$notes"
+  contains "note writes a markdown header" "$(cat "$notes")" "# Notes"
+  contains "note writes the tag" "$(cat "$notes")" '`work` rolled back the api'
+  contains "note writes a timestamp" "$(cat "$notes")" "- [$(date +%Y-%m-%d)"
+
+  run "$REPO_DIR/bin/note"
+  code_is "note without text exits 2" 2 "$status"
+
+  mkdir -p "$tmp/source/sub"
+  printf 'hello\n' >"$tmp/source/a.txt"
+  printf 'world\n' >"$tmp/source/sub/b.txt"
+  run "$REPO_DIR/bin/backup-dir" --output "$tmp/archives" --label demo "$tmp/source"
+  code_is "backup-dir exits 0" 0 "$status"
+  archive="$(find "$tmp/archives" -name 'demo-*.tar.gz' | head -n 1)"
+  exists "backup-dir wrote an archive" "$archive"
+  if tar -tzf "$archive" 2>/dev/null | grep -q 'source/a.txt'; then
+    ok "archive contains the source tree"
+  else
+    bad "archive contains the source tree"
+  fi
+
+  run "$REPO_DIR/bin/backup-dir" "$tmp/does-not-exist"
+  code_is "backup-dir rejects a missing path" 1 "$status"
+
+  run "$REPO_DIR/bin/backup-dir" --level 0 "$tmp/source"
+  code_is "backup-dir rejects a bad compression level" 2 "$status"
+
+  run "$REPO_DIR/bin/note" --nope
+  code_is "note rejects unknown options" 2 "$status"
+
+  if command -v ss >/dev/null 2>&1 || command -v netstat >/dev/null 2>&1; then
+    run "$REPO_DIR/bin/ports" --tcp
+    code_is "ports runs against the real socket table" 0 "$status"
+  fi
+}
+
+# ---------------------------------------------------------------------------
+# 10. git-branch-clean against a throwaway repository
+# ---------------------------------------------------------------------------
