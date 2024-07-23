@@ -419,3 +419,52 @@ test_bin_scripts() {
 # ---------------------------------------------------------------------------
 # 10. git-branch-clean against a throwaway repository
 # ---------------------------------------------------------------------------
+test_git_branch_clean() {
+  local repo="$SANDBOX/gitrepo"
+  section "git-branch-clean: deletes only merged branches"
+  if ! command -v git >/dev/null 2>&1; then
+    printf '  skip  git is not installed\n'
+    return 0
+  fi
+
+  mkdir -p "$repo"
+  git -C "$repo" init -q -b main
+  git -C "$repo" config user.email "test@example.com"
+  git -C "$repo" config user.name "Test"
+  printf 'one\n' >"$repo/file.txt"
+  git -C "$repo" add file.txt
+  git -C "$repo" commit -qm "first"
+  git -C "$repo" branch feature-merged
+  git -C "$repo" checkout -q -b feature-open
+  printf 'two\n' >>"$repo/file.txt"
+  git -C "$repo" commit -qam "second"
+  git -C "$repo" checkout -q main
+
+  run_in "$repo" "$REPO_DIR/bin/git-branch-clean" --base main --dry-run
+  code_is "git-branch-clean --dry-run exits 0" 0 "$status"
+  contains "dry-run lists the merged branch" "$output" "feature-merged"
+  not_contains "dry-run keeps unmerged branches out" "$output" "feature-open"
+  refuses_outside_repo "git-branch-clean refuses to run outside a work tree" "$SANDBOX"
+  if git -C "$repo" show-ref --verify --quiet refs/heads/feature-merged; then
+    ok "dry-run deleted nothing"
+  else
+    bad "dry-run deleted nothing"
+  fi
+
+  run_in "$repo" "$REPO_DIR/bin/git-branch-clean" --base main
+  code_is "git-branch-clean exits 0" 0 "$status"
+  if git -C "$repo" show-ref --verify --quiet refs/heads/feature-merged; then
+    bad "merged branch was deleted"
+  else
+    ok "merged branch was deleted"
+  fi
+  if git -C "$repo" show-ref --verify --quiet refs/heads/feature-open; then
+    ok "unmerged branch was kept"
+  else
+    bad "unmerged branch was kept"
+  fi
+}
+
+# ---------------------------------------------------------------------------
+# 11. config files parse
+# ---------------------------------------------------------------------------
