@@ -468,3 +468,34 @@ test_git_branch_clean() {
 # ---------------------------------------------------------------------------
 # 11. config files parse
 # ---------------------------------------------------------------------------
+test_configs() {
+  local gitconfig="$REPO_DIR/git/gitconfig"
+  section "config files: git, gitignore, Makefile"
+
+  if command -v git >/dev/null 2>&1; then
+    run git config --file "$gitconfig" --list
+    code_is "gitconfig parses" 0 "$status"
+    contains "gitconfig sets alias.st" "$output" "alias.st=status"
+    contains "gitconfig sets alias.lg" "$output" "alias.lg=log --graph"
+    contains "gitconfig sets pull.rebase false" "$output" "pull.rebase=false"
+    contains "gitconfig sets init.defaultBranch main" "$output" "init.defaultbranch=main"
+    contains "gitconfig sets diff.algorithm histogram" "$output" "diff.algorithm=histogram"
+  else
+    printf '  skip  git is not installed\n'
+  fi
+
+  contains "gitignore_global ignores __pycache__" "$(cat "$REPO_DIR/git/gitignore_global")" "__pycache__/"
+  contains "gitignore_global ignores .env" "$(cat "$REPO_DIR/git/gitignore_global")" ".env"
+
+  local makefile
+  makefile="$(cat "$REPO_DIR/Makefile")"
+  contains "Makefile has an install target" "$makefile" "install:"
+  contains "Makefile has a dry-run target" "$makefile" "dry-run:"
+  contains "Makefile has an uninstall target" "$makefile" "uninstall:"
+  contains "Makefile has a lint target" "$makefile" "lint:"
+  contains "Makefile has a test target" "$makefile" "test:"
+}
+
+# ---------------------------------------------------------------------------
+# main
+# ---------------------------------------------------------------------------
