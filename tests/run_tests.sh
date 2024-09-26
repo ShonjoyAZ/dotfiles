@@ -499,3 +499,28 @@ test_configs() {
 # ---------------------------------------------------------------------------
 # main
 # ---------------------------------------------------------------------------
+main() {
+  SANDBOX="$(mktemp -d "${TMPDIR:-/tmp}/dotfiles-tests.XXXXXX")"
+  # shellcheck disable=SC2064
+  trap 'rm -rf "$SANDBOX"' EXIT INT TERM
+
+  printf 'dotfiles self-test\nrepository: %s\n' "$REPO_DIR"
+
+  test_syntax
+  test_layout
+  test_help
+  test_dry_run
+  test_install
+  test_uninstall
+  test_arguments
+  test_shell_config
+  test_bin_scripts
+  test_git_branch_clean
+  test_configs
+
+  printf '\ntests: %d passed, %d failed\n' "$pass_count" "$fail_count"
+  (( fail_count == 0 )) || exit 1
+  exit 0
+}
+
+main "$@"
